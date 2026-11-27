@@ -218,6 +218,10 @@ Creates check runs on commits that block merges when branch protection is enable
 - `WARN` → gray circle (`neutral`)
 - `ALLOW` → green check (`success`)
 
+A check prevents a merge only when your repository's branch protection lists it as a **required status check**; without that setting, a BLOCK result stays informational and does not block the merge.
+
+To reduce false alarms, scope custom guards with `file_pattern`, and use `path_rules` and `threshold_rules` to grade risk by directory and score level instead of disabling guards. Each finding carries its category, level, and a fix suggestion for reviewer context.
+
 ## CLI Commands
 
 ```bash
