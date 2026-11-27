@@ -120,7 +120,6 @@ src/mergewall/
   demo.py            # 治理演示
   main.py            # CLI 入口
 tests/               # 128 测试
-templates/           # 策略模板 + PR 评论模板
 ```
 
 ## License
