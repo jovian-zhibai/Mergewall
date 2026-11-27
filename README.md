@@ -220,6 +220,8 @@ Creates check runs on commits that block merges when branch protection is enable
 
 A check prevents a merge only when your repository's branch protection lists it as a **required status check**; without that setting, a BLOCK result stays informational and does not block the merge.
 
+Before registering the check as a required status check, run it against a real repository and confirm how it behaves in four states: findings present, run skipped, run timed out, and check bypassed. A skipped or timed-out check must not silently let a high-risk merge through.
+
 To reduce false alarms, scope custom guards with `file_pattern`, and use `path_rules` and `threshold_rules` to grade risk by directory and score level instead of disabling guards. Each finding carries its category, level, and a fix suggestion for reviewer context.
 
 ## CLI Commands
@@ -409,6 +411,14 @@ Set `LLM_MODEL` to a preset name for auto-configuration.
 ## Project Structure
 
 ```
+server/              # Optional governance server (FastAPI, optional extra)
+examples/            # Sample review script
+docs/                # Documentation site (GitHub Pages)
+templates/           # Policy templates + PR comment templates
+action.yml           # Reusable GitHub Action
+Dockerfile           # Container image
+pyproject.toml       # Build config + optional extras
+
 src/mergewall/
   diff/              # Diff parser (unified diff → structured data)
   risk/              # Diff Risk Engine
