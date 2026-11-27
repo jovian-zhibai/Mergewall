@@ -253,6 +253,17 @@ mergewall review --file src/main.py
 mergewall review --diff HEAD~1
 ```
 
+Output formats: `markdown` (default, human-readable), `json` (machine-readable), and `sarif` (GitHub Code Scanning). `govern` supports all three; the legacy `review` command supports `markdown` and `json`.
+
+### Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | Governance completed with ALLOW, WARN, or REQUIRE_APPROVAL; no changes detected; or the audit/demo command finished normally |
+| 1 | Merge decision is BLOCK; the git diff command failed; the report could not be written; or the review timed out |
+
+CI can gate on the `govern` exit code directly: a non-zero status means a BLOCK decision or a runtime error, not a noisy warning.
+
 ## GitHub Actions Integration
 
 ```yaml
@@ -406,7 +417,7 @@ governance:
 | GLM | `glm-4` | `glm` |
 | Kimi | `kimi` | `kimi` |
 
-Set `LLM_MODEL` to a preset name for auto-configuration.
+Set `LLM_MODEL` to a preset name for auto-configuration. The deterministic guards and the `govern` command run without any LLM API key; LLM backends are an optional enhancement reserved for ambiguous findings.
 
 ## Project Structure
 
