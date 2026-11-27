@@ -84,27 +84,43 @@ custom_guards:
     message: "合并前移除 console.log"
 ```
 
+## 阻断与降噪
+
+检查只有在仓库分支保护中将其列为**必需状态检查**时才会阻止合并；未启用该设置时，BLOCK 结果仅作提示，不会阻断合并。
+
+在把该检查注册为必需状态检查之前，先在真实仓库上确认四种状态下的行为：存在发现项、运行被跳过、运行超时、检查被旁路。跳过或超时的检查不应静默放行高风险合并。
+
+为减少误报，用 `file_pattern` 限定自定义守卫范围，并通过 `path_rules` 与 `threshold_rules` 按目录和风险分级，而不是直接关闭守卫。每条发现都附带类别、等级和修复建议，供评审者参考。
+
 ## 项目结构
 
 ```
+server/              # 可选治理服务（FastAPI，optional extra）
+examples/            # 示例评审脚本
+docs/                # 文档站点（GitHub Pages）
+templates/           # 策略模板 + PR 评论模板
+action.yml           # 可复用 GitHub Action
+Dockerfile           # 容器镜像
+pyproject.toml       # 构建配置 + 可选 extras
+
 src/mergewall/
-  diff/          # Diff 解析器
-  risk/          # 风险引擎 + 6 个确定性守卫
-    guards/      # 密钥、认证、权限、API、依赖、影响范围守卫
-    plugin.py    # 自定义守卫加载器
-  policy/        # 策略引擎（路径规则、阈值、校验）
-  enforcement/   # GitHub Checks API + PR 评论模板
-  audit/         # JSONL 审计日志
-  memory/        # 模块级风险历史
-  output/        # SARIF 输出（GitHub Code Scanning）
-  agents/        # 遗留审查 Agent（来自 RevHive）
-  graph/         # 遗留 LangGraph 工作流（来自 RevHive）
-  utils/         # 共享工具
-  config.py      # 配置加载器
-  demo.py        # 治理演示
-  main.py        # CLI 入口
-tests/           # 128 测试
-templates/       # 策略模板 + PR 评论模板
+  diff/              # Diff 解析器
+  risk/              # 风险引擎 + 6 个确定性守卫
+    guards/          # 密钥、认证、权限、API、依赖、影响范围守卫
+    plugin.py        # 自定义守卫加载器
+  policy/            # 策略引擎（路径规则、阈值、校验）
+  enforcement/       # GitHub Checks API + PR 评论模板
+  audit/             # JSONL 审计日志
+  memory/            # 模块级风险历史
+  output/            # SARIF 输出（GitHub Code Scanning）
+  agents/            # 遗留审查 Agent（来自 RevHive）
+  graph/             # 遗留 LangGraph 工作流（来自 RevHive）
+  utils/             # 共享工具
+  config.py          # 配置加载器
+  demo.py            # 治理演示
+  main.py            # CLI 入口
+tests/               # 128 测试
+templates/           # 策略模板 + PR 评论模板
 ```
 
 ## License
