@@ -10,9 +10,14 @@ on:
   workflow_dispatch:
     inputs:
       confirm:
-        description: "输入 publish 才真正上传到 PyPI，其他值只做构建校验(dry-run)"
+        description: "dry-run=只构建校验 / probe-token=验证 token 但不发版 / publish=真发布"
+        type: choice
         required: true
-        default: "dry-run"
+        default: dry-run
+        options:
+          - dry-run
+          - probe-token
+          - publish
 
 jobs:
   publish:
@@ -70,6 +75,27 @@ jobs:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
         run: twine upload --verbose --skip-existing dist/*
+
+      - name: Probe API token health (never publishes a new file)
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm == 'probe-token'
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          # 上传与 PyPI 上完全同名的文件：认证会真实发生，但 PyPI 拒绝覆盖，
+          # 因此 403=token 失效，400+"already exists"=token 有效且未发布任何东西。
+          set +e
+          out=$(twine upload --non-interactive --verbose dist/* 2>&1); rc=$?
+          echo "$out"
+          if [ $rc -eq 0 ]; then
+            echo "::error::unexpected upload success — refusing to treat as a token probe"; exit 1
+          fi
+          if echo "$out" | grep -qi "already exists"; then
+            echo "::notice::PYPI token VALID — authenticated, duplicate filename rejected, nothing published"
+            exit 0
+          fi
+          echo "::error::PYPI token REJECTED (see log above)"
+          exit 1
 
       - name: Dry-run notice
         if: github.event_name == 'workflow_dispatch' && inputs.confirm != 'publish'
