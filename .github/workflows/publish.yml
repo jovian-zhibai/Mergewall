@@ -1,24 +1,76 @@
 name: Publish to PyPI
 
+# 发布规则：
+#   1) 打 v* 标签 → 自动发布（标签必须与 pyproject.toml 版本一致）
+#   2) 手动 workflow_dispatch：confirm=publish 才会真正上传，否则只构建+校验（dry-run）
 on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "输入 publish 才真正上传到 PyPI，其他值只做构建校验(dry-run)"
+        required: true
+        default: "dry-run"
 
 jobs:
   publish:
     runs-on: ubuntu-latest
+    environment: pypi
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install build
-      - run: python -m build
-      - run: pip install twine
-      - run: twine upload --skip-existing dist/*
+
+      - name: Install build tooling
+        run: pip install --upgrade build twine
+
+      - name: Build sdist and wheel
+        run: python -m build
+
+      - name: Check tag/version consistency
+        run: |
+          set -euo pipefail
+          V=$(python -c "import tomllib,pathlib;print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          echo "pyproject version = $V"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            T="${GITHUB_REF_NAME#v}"
+            echo "tag = ${GITHUB_REF_NAME} (normalized: $T)"
+            if [ "$T" != "$V" ]; then
+              echo "::error::tag ${GITHUB_REF_NAME} does not match pyproject version ${V}"
+              exit 1
+            fi
+          fi
+          ls -l dist/
+
+      - name: Validate package metadata
+        run: twine check --strict dist/*
+
+      - name: Fail fast if API token is missing
+        if: github.event_name == 'push' || inputs.confirm == 'publish'
+        env:
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          if [ -z "${TWINE_PASSWORD:-}" ]; then
+            echo "::error::secret PYPI_API_TOKEN is empty or not set for this repository"
+            exit 1
+          fi
+          echo "PYPI_API_TOKEN present (${#TWINE_PASSWORD} chars)"
+
+      - name: Publish to PyPI
+        if: github.event_name == 'push' || inputs.confirm == 'publish'
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: twine upload --verbose --skip-existing dist/*
+
+      - name: Dry-run notice
+        if: github.event_name == 'workflow_dispatch' && inputs.confirm != 'publish'
+        run: echo "::notice::dry-run only — build and metadata verified, nothing uploaded to PyPI"
