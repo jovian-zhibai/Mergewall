@@ -26,6 +26,13 @@ PR opened → Diff Parser → Risk Engine → Policy Engine → GitHub Checks AP
 
 ## Mergewall + RevHive
 
+> **Status (2026-12):** the governance engine described here now also ships
+> inside `revhive-ai` as `revhive.governance` (`revhive govern`). This
+> repository remains the standalone MIT package and the canonical source for
+> the deterministic guards; the LLM review agents below are frozen at their
+> 2026-05 fork and are no longer kept in sync with RevHive's reviewers.
+> New features land in RevHive first.
+
 Mergewall handles **mandatory governance** (blocking high-risk merges), while
 [RevHive](https://github.com/jovian-zhibai/RevHive) provides **advisory review**
 (multi-agent code quality analysis). They complement each other:
